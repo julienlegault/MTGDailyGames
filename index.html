@@ -485,9 +485,25 @@
         opacity: 0.4;
         cursor: default;
       }
+
+      #copy-toast {
+        position: fixed;
+        top: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
+        max-width: calc(100% - 2rem);
+        padding: 0.5rem 1rem;
+        background: var(--surface-bg);
+        color: var(--text-main);
+        border: 1px solid var(--card-border);
+        border-radius: 6px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+      }
     </style>
   </head>
   <body>
+    <div id="copy-toast" role="status" aria-live="polite" hidden></div>
     <main>
       <h1>MTG Daily Games</h1>
       <div id="share-bar" aria-label="Share your scores">
@@ -750,21 +766,40 @@
         return `My ${span} Day Average: ${avgDisplay}${unit}`;
       }
 
-      function copyScoresText() {
+      let copyToastTimer;
+
+      function showCopyToast(message) {
+        const toast = document.getElementById("copy-toast");
+        clearTimeout(copyToastTimer);
+        toast.textContent = message;
+        toast.hidden = false;
+        copyToastTimer = setTimeout(() => {
+          toast.hidden = true;
+          toast.textContent = "";
+        }, 2000);
+      }
+
+      async function copyScoresText() {
         const scores = loadScores();
         const parts = dailyGames
           .filter(game => scores[game.title])
           .map(game => `${scores[game.title].score}\n${scores[game.title].url}`);
         const text = `${getGameDayLabel()}\nhttps://mtgdailygames.com\n\n${parts.join("\n\n")}`;
-        navigator.clipboard.writeText(text).catch(() => {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
           const ta = document.createElement("textarea");
           ta.value = text;
           ta.style.cssText = "position:fixed;opacity:0";
           document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          document.body.removeChild(ta);
-        });
+          try {
+            ta.select();
+            if (!document.execCommand("copy")) throw new Error("Text copy failed");
+          } finally {
+            document.body.removeChild(ta);
+          }
+        }
+        showCopyToast("Text copied to clipboard!");
       }
 
       const dailyGames = [
@@ -1430,11 +1465,13 @@
             cachedImageBlobKey = key;
           }
         }
-        if (!blob) return;
+        if (!blob) throw new Error("No scores available to copy");
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       }
 
-      document.getElementById("btn-copy-text").addEventListener("click", copyScoresText);
+      document.getElementById("btn-copy-text").addEventListener("click", () => {
+        copyScoresText().catch(error => console.error("Could not copy scores text:", error));
+      });
       document.getElementById("btn-copy-image").addEventListener("click", async function () {
         const btn = this;
         btn.disabled = true;
@@ -1442,11 +1479,13 @@
         try {
           await copyScoresImage();
           btn.textContent = "Copied!";
+          showCopyToast("Image copied to clipboard!");
           setTimeout(() => {
             btn.textContent = "Copy Image";
             btn.disabled = false;
           }, 2000);
-        } catch {
+        } catch (error) {
+          console.error("Could not copy scores image:", error);
           btn.textContent = "Copy Image";
           btn.disabled = false;
         }
