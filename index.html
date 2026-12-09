@@ -494,11 +494,26 @@
         z-index: 20;
         max-width: calc(100% - 2rem);
         padding: 0.5rem 1rem;
-        background: var(--surface-bg);
-        color: var(--text-main);
-        border: 1px solid var(--card-border);
-        border-radius: 6px;
+        background: #16713c;
+        color: #fff;
+        border: 1px solid #10572e;
+        border-radius: 999px;
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        #copy-toast:not([hidden]) {
+          animation: toast-drop-in 0.35s ease-out;
+        }
+
+        @keyframes toast-drop-in {
+          from {
+            transform: translate(-50%, calc(-100% - 1rem));
+          }
+          to {
+            transform: translateX(-50%);
+          }
+        }
       }
     </style>
   </head>
