@@ -544,11 +544,15 @@
       const COUNTER_API_BASE_URL = "https://api.counterapi.dev/v2";
       const COUNTER_API_NAMESPACE = "mtgdailygames";
 
+      function incrementCounter(slug) {
+        const encodedSlug = encodeURIComponent(slug);
+        fetch(`${COUNTER_API_BASE_URL}/${COUNTER_API_NAMESPACE}/${encodedSlug}/up`).catch(() => {});
+      }
+
       function trackLinkClick(slug) {
-        fetch(`${COUNTER_API_BASE_URL}/${COUNTER_API_NAMESPACE}/links-clicked/up`).catch(() => {});
+        incrementCounter("links-clicked");
         if (slug) {
-          const encodedSlug = encodeURIComponent(slug);
-          fetch(`${COUNTER_API_BASE_URL}/${COUNTER_API_NAMESPACE}/${encodedSlug}/up`).catch(() => {});
+          incrementCounter(slug);
         }
       }
 
@@ -821,6 +825,7 @@
             document.body.removeChild(ta);
           }
         }
+        incrementCounter("text-copied");
         showCopyToast("Text copied to clipboard!");
       }
 
@@ -1505,6 +1510,7 @@
         }
         if (!blob) throw new Error("No scores available to copy");
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        incrementCounter("images-copied");
       }
 
       document.getElementById("btn-copy-text").addEventListener("click", () => {
