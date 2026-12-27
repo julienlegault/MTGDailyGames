@@ -165,13 +165,10 @@
         width: 100%;
       }
 
-      /* ══ Outer card frame — uses cardframe.jpg as the actual MTG card frame ══ */
+      /* ══ Outer card frame ══ */
       .game-card {
         position: absolute;
         inset: 0;
-        background-image: url('cardframe.jpg');
-        background-size: 100% 100%;
-        background-repeat: no-repeat;
         border-radius: 18px;
         box-shadow:
           0 0 0 1px rgba(255, 255, 255, 0.06),
@@ -180,6 +177,15 @@
         transition: transform 0.4s ease, box-shadow 0.18s ease;
         transform: translateZ(0);
         cursor: pointer;
+      }
+
+      .game-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: url('images/cardframe.png') center / 100% 100% no-repeat;
+        pointer-events: none;
       }
 
       .game-card:hover,
@@ -278,6 +284,8 @@
 
       /* ── Name bar: sits on the frame's silver pill at the top ── */
       .card-header {
+        position: relative;
+        z-index: 2;
         flex-shrink: 0;
         display: flex;
         align-items: center;
@@ -351,6 +359,8 @@
 
       /* ── Type line: sits on the frame's silver pill in the middle ── */
       .card-type-line {
+        position: relative;
+        z-index: 2;
         flex-shrink: 0;
         display: flex;
         align-items: center;
@@ -374,6 +384,8 @@
 
       /* ── Text box: sits in the frame's white textured area ── */
       .card-text-box {
+        position: relative;
+        z-index: 2;
         flex-shrink: 0;
         flex-basis: 33%;
         overflow: hidden;
@@ -398,6 +410,7 @@
       /* ── Footer strip inside the frame's bottom border area ── */
       .card-footer-strip {
         position: absolute;
+        z-index: 2;
         bottom: 2%;
         left: 5.5%;
         right: 5.5%;
@@ -1387,7 +1400,7 @@
         ctx.fillText(`MTG Daily Games \u2014 ${getGameDayLabel()}`, cssW / 2, PAD + HDR_H / 2);
 
         // Load card frame once (local file — no CORS issue); cache for faster repeat copies
-        if (!cachedFrameImg) cachedFrameImg = await loadImage("cardframe.jpg");
+        if (!cachedFrameImg) cachedFrameImg = await loadImage("images/cardframe.png");
         const frameImg = cachedFrameImg;
 
         // Preload game images for all scored cards
@@ -1428,10 +1441,7 @@
           ctx.roundRect(cx, cy, CARD_W, CARD_H, cardRadius);
           ctx.clip();
 
-          // Draw card frame
-          if (frameImg.naturalWidth > 0) {
-            ctx.drawImage(frameImg, cx, cy, CARD_W, CARD_H);
-          } else {
+          if (frameImg.naturalWidth === 0) {
             ctx.fillStyle = "#2f4778";
             ctx.fillRect(cx, cy, CARD_W, CARD_H);
           }
@@ -1443,6 +1453,11 @@
           } else {
             ctx.fillStyle = "#2f4778";
             ctx.fillRect(cx + iL, cy + iT + hdrH, iW, artH);
+          }
+
+          // Draw the frame over the artwork and beneath the text.
+          if (frameImg.naturalWidth > 0) {
+            ctx.drawImage(frameImg, cx, cy, CARD_W, CARD_H);
           }
 
           // Card name
